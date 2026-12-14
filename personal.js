@@ -2110,6 +2110,9 @@ export const personalSongs=[
   }
 ];
 export const personalOverrides={
+  "solo-taeyeon-1080296146": {
+    "favorite": true
+  },
   "fiction": {
     "favorite": true,
     "releaseDate": "2011-05-17",
