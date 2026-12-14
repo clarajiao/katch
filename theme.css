@@ -1,0 +1,100 @@
+/* Warm paper by day, charcoal by night. Album artwork and shape colors stay intact. */
+:root {
+ color-scheme: light;
+ --surface: #f5f4ef;
+ --canvas: #e7e7de;
+ --grid: #d5d4c9;
+ --shape-outline: #20241f;
+ --field-text: #565a50;
+ --preset-text: #55594f;
+ --reason-text: #6d715f;
+ --placeholder: #76796d;
+ --chip-line: #a7aaa0;
+ --cover-surface: #deddd3;
+ --cover-line: #20241f24;
+ --preview-surface: #e1e2d7;
+ --current-song: #b72d1d;
+ --revival: #9a301e;
+ --focus: #4567d8;
+ --accent-ink: #20241f;
+}
+:root[data-theme="dark"] {
+ color-scheme: dark;
+ --paper: #191b19;
+ --ink: #efeee7;
+ --muted: #b2b6a8;
+ --line: #4d5147;
+ --surface: #242722;
+ --canvas: #232720;
+ --grid: #3b4236;
+ --shape-outline: #d6dccd;
+ --field-text: #bbc3b3;
+ --preset-text: #c4c9bd;
+ --reason-text: #b1bca4;
+ --placeholder: #9ca594;
+ --chip-line: #62695c;
+ --cover-surface: #30352d;
+ --cover-line: #555e4d;
+ --preview-surface: #292f25;
+ --lilac: #352e40;
+ --current-song: #ff8b76;
+ --revival: #ffae98;
+ --focus: #a5b6ff;
+}
+textarea, #memory-year { background: var(--surface); }
+textarea::placeholder, input::placeholder { color: var(--placeholder); opacity: 1; }
+select option { background: var(--paper); color: var(--ink); }
+.mood-chip { border-color: var(--chip-line); }
+.shape-stage { background: var(--canvas); }
+#grid path { stroke: var(--grid); }
+#draw-path { stroke: var(--ink); }
+.draw-hint { color: var(--field-text); }
+.shape-presets button { color: var(--preset-text); }
+.shape-presets button.selected { color: var(--paper); }
+.song-reason { color: var(--reason-text); }
+.song-art { background: var(--cover-surface); border-color: var(--cover-line); }
+.song-row.is-current .song-title { color: var(--current-song); }
+.revival-badge { color: var(--revival); border-color: currentColor; }
+.preview-area { background: var(--preview-surface); }
+.preview-area.loaded { background: #10120f; }
+.sentence-button, .preview-area button { color: var(--accent-ink); }
+.sentence-button:hover, .preview-area button:hover { background: #e8f5b6; color: var(--accent-ink); }
+.store-link { text-decoration-color: var(--line); }
+.skip { color: var(--paper); z-index: 30; }
+:is(button,a,textarea,select,input):focus-visible { outline-color: var(--focus); }
+html[data-theme="dark"] dialog { box-shadow: 9px 9px 0 #0006; }
+html[data-theme="dark"] dialog::backdrop { background: #050805b3; }
+html[data-theme="dark"] .shuffle-button:hover { background: #d9eb8c; color: var(--accent-ink); }
+html[data-theme="dark"] :is(.detail-preview,.row-play.is-playing,.row-play:hover,.primary-button:hover,.listen-links a:hover) { color: #151712; }
+html[data-theme="dark"] .detail-preview:hover { background: #ff846b; }
+
+/* Keep the orange-red player and its controls readable in either page theme. */
+.player-bar {
+ --paper: #efeee7;
+ --ink: #20241f;
+ --focus: #20241f;
+ color-scheme: light;
+ border-top-color: #20241f;
+}
+
+/* One click switches themes; SVGs render consistently on phones and desktop. */
+.theme-control { position: relative; display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; color: var(--ink); background: transparent; border: 1px solid var(--line); cursor: pointer; }
+.theme-control:hover { border-color: var(--ink); }
+.theme-control:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.theme-control svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.theme-control .theme-moon, html[data-theme="dark"] .theme-control .theme-sun { display: none; }
+html[data-theme="dark"] .theme-control .theme-moon { display: block; }
+.brand .bloom-line { stroke: var(--ink); }
+@media (min-width: 1101px) and (max-width: 1300px) {
+ .masthead { flex-wrap: wrap; height: auto; padding: 18px 0; row-gap: 12px; }
+ .masthead nav { order: 3; width: 100%; }
+}
+@media (max-width: 650px) {
+ .header-actions { gap: 7px; }
+ .language-control { width: 94px; }
+}
+@media (max-width: 380px) {
+ .language-control { width: 82px; }
+ .header-actions { gap: 5px; }
+ .brand { gap: 5px; }
+}
