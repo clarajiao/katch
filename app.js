@@ -272,8 +272,11 @@ $('#collection-file').onchange=async event=>{
  }catch{toast('Please choose a valid Katch collection JSON file.');}
  finally{event.target.value='';}
 };
-if(location.hostname.endsWith('.chatgpt.site')){
+if(location.hostname.endsWith('.chatgpt.site')||location.hostname==='clarajiao.github.io'){
  $('#migration-notice').hidden=false;const updateMigrationLink=()=>{$('#migration-link').href=migratedURL(location.hash);};updateMigrationLink();window.addEventListener('hashchange',updateMigrationLink);
+ for(const link of document.querySelectorAll('.collection-recovery a')){
+  if(link.hostname===location.hostname)link.hidden=true;
+ }
 }
 $('#personal-picks').innerHTML=['love-options','haru-haru','still-life'].map((id,i)=>{const song=known.get(id);return `<div class="pick-card-wrap"><button class="pick-card" data-song="${id}">${art(song)}<span><span class="pick-label">${['This year’s obsession','From the memory box','Still coming back'][i]}</span><span class="song-title" data-no-translate>${escape(song.title)}</span><span class="song-artist">${escape(song.artist)}</span></span></button>${storeLink(song)}</div>`;}).join('');
 window.addEventListener('hashchange',()=>{route();window.scrollTo({top:0,behavior:'instant'});});

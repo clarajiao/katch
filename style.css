@@ -136,3 +136,5 @@ html:lang(zh) .field-coordinate,html:lang(ko) .field-coordinate{transform:none;t
 #meaning-editor p,#drawing-priority{margin:8px 0 0;font-size:.875rem;line-height:1.5}
 
 .migration-notice{padding:18px 0;border-bottom:1px solid currentColor}.migration-notice p{margin:0 0 8px}.migration-notice a{display:inline-block;margin-bottom:8px}.collection-transfer{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px}.collection-transfer button{min-height:44px}
+.collection-recovery { display:flex;flex-wrap:wrap;gap:8px 16px; }
+.collection-recovery span { flex-basis:100%; }

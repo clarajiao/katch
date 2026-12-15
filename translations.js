@@ -16,7 +16,9 @@ import {catalogCopy} from './catalog.js';
 import {personalCopy} from './personal.js?v=beast-zea';
 // English source copy, Simplified Chinese, Korean. Song and artist identities stay unchanged.
 export const messageRows = [
-["Find my collection on the old site", "找回旧网站的收藏", "이전 사이트의 컬렉션 찾기"],
+["Find a previous collection", "找回旧站收藏", "이전 컬렉션 찾기"],
+["Previous GitHub Pages site", "原 GitHub Pages 站点", "이전 GitHub Pages 사이트"],
+["Previous ChatGPT site", "原 ChatGPT 站点", "이전 ChatGPT 사이트"],
 ["Katch has a new home on GitHub Pages.", "Katch 已搬到 GitHub Pages。", "Katch가 GitHub Pages로 이사했어요."],
 ["Visit the new Katch", "前往新版 Katch", "새 Katch로 이동"],
 ["Your collection stays in this browser on this address. Export it in My Collection, then import it on the new site.", "收藏保存在当前浏览器的这个网址下。请在「我的收藏」中导出，再到新网站导入。", "컬렉션은 이 주소의 브라우저에 저장되어 있어요. 내 컬렉션에서 내보낸 다음 새 사이트에서 가져와 주세요."],

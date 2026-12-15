@@ -1,6 +1,6 @@
 # Katch
 
-[Open Katch](https://clarajiao.github.io/katch/)
+[Open Katch](https://katchpop.github.io/)
 
 Draw a beat. Discover K-pop, K-drama OSTs, and Clara’s Picks. Available in English, Chinese, and Korean.
 
