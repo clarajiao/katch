@@ -2110,6 +2110,9 @@ export const personalSongs=[
   }
 ];
 export const personalOverrides={
+  "ost-hospital-playlist-beautiful-my-love": {
+    "favorite": true
+  },
   "solo-taeyeon-1080296146": {
     "favorite": true
   },
