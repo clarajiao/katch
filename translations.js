@@ -181,6 +181,13 @@ export const messageRows = [
 ["Cancel", "取消", "취소"],
 ["Preview progress", "试听进度", "미리 듣기 재생 위치"],
 ["Play after drawing", "画完自动试听", "그리면 자동 재생"],
+["Autoplay next", "自动播放下一首", "다음 곡 자동 재생"],
+["Playback settings", "播放设置", "재생 설정"],
+["Settings", "播放设置", "재생 설정"],
+["Share", "分享", "공유"],
+["Recently played", "最近听过", "최근 들은 곡"],
+["Preview by iTunes", "iTunes 试听", "iTunes 미리 듣기"],
+["Use your device’s volume buttons.", "请用设备音量键调节。", "기기의 음량 버튼을 사용해 주세요."],
 ["Volume", "音量", "음량"],
 ["Full song on YouTube", "在 YouTube 听全曲", "YouTube에서 전체 곡"],
 ["Watch on YouTube", "在 YouTube 观看", "YouTube에서 보기"],
@@ -355,7 +362,7 @@ export const descriptionTranslations = {
 };
 
 messageRows.push([
- 'After drawing, previews continue through your recommendations. When the list ends, more songs with the same feeling follow. Draw again or choose another song to change direction; pause whenever you like.',
- '画完后，推荐歌单会依次连续试听。整组听完，会接着推荐相近心情的歌曲。画新形状或手动选歌就能切换方向，也可以随时暂停。',
- '그림을 완성하면 추천곡의 미리듣기가 순서대로 이어집니다. 목록을 다 들으면 비슷한 분위기의 곡을 더 추천해요. 새로 그리거나 다른 곡을 고르면 방향을 바꿀 수 있고, 언제든 일시정지할 수 있어요.'
+ 'In Playback settings, choose whether to play after drawing and whether to autoplay the next recommendation. With autoplay next on, similar songs follow when the list ends. Draw again or pick a different song to change course.',
+ '在「播放设置」里，画完是否自动试听、听完是否接着播下一首，都可以单独设置。开启连播后，歌单播完会接着推荐相近风格的歌曲。重新画个形状或手动选歌，就能换一换。',
+ '재생 설정에서 그림을 완성하면 미리 듣기를 시작할지, 다음 곡을 자동으로 재생할지 각각 선택할 수 있어요. 다음 곡 자동 재생을 켜면 목록이 끝나도 비슷한 분위기의 곡이 이어져요. 새로 그리거나 다른 곡을 선택하면 흐름을 바꿀 수 있어요.'
 ]);

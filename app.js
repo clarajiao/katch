@@ -5,8 +5,9 @@ import {songs,unfinished} from './data.js?v=samuel-seulgi-soyeon';
 import {MOODS,songArtists,filterCatalog,browseCatalog,interpretFeeling,analyzeShape,groupMemories,prepareDrawing,smoothPath,SHAPE_PRESETS,makePresetPoints} from './engine.js?v=remaining-22';
 import {createDiscoverySession,createPaletteCycle} from './discovery.js?v=remaining-22';
 import {createShapeMotion} from './motion.js?v=latest-picks';
-import {createPreviewPlayer} from './player.js?v=continuous-preview';
-import {setupLanguage} from './i18n.js?v=continuous-preview';
+import {createPreviewPlayer} from './player.js?v=compact-player';
+import {setupPlayerControls} from './player-controls.js';
+import {setupLanguage} from './i18n.js?v=compact-player';
 import {setupScrollHeader} from './header.js';
 import {mergeCollectionBackup} from './collection-backup.js';
 import {migratedURL} from './site-config.js';
@@ -40,6 +41,11 @@ const uiPaths={
  asterisk:'<path d="M12 2v20M2 12h20M5 5l14 14M5 19L19 5"/>',
  heart:'<path d="M12 21S3 15.5 3 8.5C3 3 9 2 12 7c3-5 9-4 9 1.5C21 15.5 12 21 12 21Z"/>',
  'heart-filled':'<path d="M12 21S3 15.5 3 8.5C3 3 9 2 12 7c3-5 9-4 9 1.5C21 15.5 12 21 12 21Z" fill="currentColor"/>',
+ share:'<path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9"/>',
+ list:'<path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><path stroke-width="3" d="M3.5 6h.1M3.5 12h.1M3.5 18h.1"/>',
+ chevron:'<path d="m5 15 7-7 7 7"/>',
+ volume:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>',
+ muted:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
  repeat:'<path d="M20 10a8 8 0 1 0-1 7M20 3v7h-7"/>',
  shuffle:'<path d="M3 6h3c5 0 7 12 12 12h3M3 18h3c5 0 7-12 12-12h3M17 2l4 4-4 4M17 14l4 4-4 4"/>',
  mail:'<rect x="2" y="4" width="20" height="16" rx="1"/><path d="m2 5 10 8L22 5"/>',
@@ -76,8 +82,8 @@ function playButton(song){if(!song.preview&&song.listenUrl)return `<a class="tex
 function heart(song){return `<button class="save-button${saved.has(song.id)?' saved':''}" data-save="${song.id}" aria-label="${saved.has(song.id)?'Unsave':'Save'} ${escape(song.title)}" aria-pressed="${saved.has(song.id)}">${uiIcon(saved.has(song.id)?'heart-filled':'heart')}</button>`;}
 function songRow(song,reason=''){return `<div class="song-row" data-track="${song.id}"><button class="song-main" data-song="${song.id}" aria-label="Listen to ${escape(song.title)} by ${escape(song.artist)}">${art(song)}<span class="song-text"><span class="song-title" data-no-translate>${escape(song.title)}</span><span class="song-artist">${escape(song.artist)} · ${song.year}</span>${song.soundtrack?`<span class="song-reason">${escape(song.soundtrack)} · OST</span>`:''}${reason?`<span class="song-reason">${escape(reason)}</span>`:''}</span></button><div class="song-row-actions">${playButton(song)}${heart(song)}${shareButton(song)}</div><div class="row-store">${storeLink(song)}</div></div>`;}
 const audio=$('#preview-audio');
-audio.volume=.7;
-const player=createPreviewPlayer(audio,renderPlayer);
+const controls=setupPlayerControls($('#player-bar'),audio,{uiIcon,toast});
+const player=createPreviewPlayer(audio,renderPlayer,{canAdvance:controls.canAdvance});
 const shapeMotion=createShapeMotion({audio,layers:$('#shape-layers'),getStatus:()=>player.snapshot().status,getEnergy:()=>player.snapshot().song?.energy??energy,isDrawing:()=>drawing,isVisible:()=>!$('#discover-view').hidden});
 const statusCopy={idle:'Draw a shape, then hear a match.',ready:'Ready to preview',loading:'Loading preview…',playing:'Playing preview',paused:'Preview paused',ended:'Preview finished · explore the full song',blocked:'Tap Play to enable sound in this browser.',error:'Preview unavailable. Try again or open the full song.',unavailable:'No preview here yet. Open the full song.'};
 function syncTrackButtons(){const {song,status}=player.snapshot();$$('[data-play]').forEach(button=>{const active=button.dataset.play===song?.id&&status==='playing';button.classList.toggle('is-playing',active);if(button.classList.contains('row-play'))button.innerHTML=playbackIcon(active?'pause':'play');button.setAttribute('aria-label',`${active?'Pause':'Play'} ${known.get(button.dataset.play)?.title||''}`);});$$('[data-track]').forEach(el=>el.classList.toggle('is-current',el.dataset.track===song?.id));}
@@ -86,10 +92,42 @@ function syncPlayerSave(song){
  if(!song){delete button.dataset.save;return;}
  const on=saved.has(song.id);button.dataset.save=song.id;
  button.classList.toggle('saved',on);button.setAttribute('aria-pressed',String(on));
- button.setAttribute('aria-label',`${on?'Unsave':'Save'} ${song.title}`);
+ button.title=`${on?'Unsave':'Save'} ${song.title}`;
+ button.setAttribute('aria-label',button.title);
  button.innerHTML=uiIcon(on?'heart-filled':'heart');
 }
-function renderPlayer({song,status}){syncPlayerSave(song);if(recent.observe({song,status},song?songDrawings.get(song.id):null))sharing?.historyChanged();sharing?.playbackChanged();$('#player-bar').hidden=!song;if(!song){$('#player-title').dataset.id='';$('#player-bar').classList.remove('playing');$('#shape-stage').classList.remove('music-playing');shapeMotion.sync();syncTrackButtons();return;}if(status==='playing'&&song.id!==lastPlayedId){lastPlayedId=song.id;discovery.recordPlay(song.id);}if($('#player-title').dataset.id!==song.id){$('#player-title').dataset.id=song.id;$('#player-title').textContent=song.title;$('#player-artist').textContent=song.artist;$('#player-art').innerHTML=art(song);$('#player-store').innerHTML=storeLink(song);$('#player-full').textContent=song.listenUrl?'Listen to the original':song.video?'Watch on YouTube':'Find full song on YouTube';$('#player-full').href=song.listenUrl||(song.video?`https://www.youtube.com/watch?v=${song.video}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(song.artist+' '+song.title+' official')}`);updateProgress();}$('#player-status').textContent=statusCopy[status];const active=status==='playing',loading=status==='loading';$('#toggle-play').innerHTML=`${playbackIcon(active?'pause':loading?'loading':'play')}<span>${active?'Pause':loading?'Cancel':'Play preview'}</span>`;$('#toggle-play').disabled=!song.preview;$('#player-bar').classList.toggle('playing',active);$('#shape-stage').classList.toggle('music-playing',active);shapeMotion.sync();syncTrackButtons();}
+function renderPlayer({song,status}){
+ syncPlayerSave(song);
+ controls.update(song,status);
+ if(recent.observe({song,status},song?songDrawings.get(song.id):null))sharing?.historyChanged();sharing?.playbackChanged();
+ if(!song){
+  $('#player-title').dataset.id='';
+  $('#player-bar').classList.remove('playing');
+  $('#shape-stage').classList.remove('music-playing');
+  shapeMotion.sync();syncTrackButtons();return;
+ }
+ if(status==='playing'&&song.id!==lastPlayedId){lastPlayedId=song.id;discovery.recordPlay(song.id);}
+ if($('#player-title').dataset.id!==song.id){
+  $('#player-title').dataset.id=song.id;
+  $('#player-title').textContent=$('#player-title').title=song.title;
+  $('#player-artist').textContent=$('#player-artist').title=song.artist;
+  $('#player-art').innerHTML=art(song);
+  const store=$('#player-store');
+  store.innerHTML=storeLink(song);store.hidden=!song.store;
+  if(song.store){
+   const link=store.querySelector('a');
+   link.textContent='Preview by iTunes';
+   link.title='Previews provided courtesy of iTunes.';
+  }
+  const full=$('#player-full');
+  full.textContent=song.listenUrl?'Listen to the original':'YouTube';
+  full.title=song.listenUrl?'Listen to the original':song.video?'Watch on YouTube':'Find full song on YouTube';
+  full.href=song.listenUrl||(song.video?`https://www.youtube.com/watch?v=${song.video}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(song.artist+' '+song.title+' official')}`);
+  updateProgress();
+ }
+ $('#player-status').textContent=statusCopy[status];
+ const active=status==='playing',loading=status==='loading';
+ $('#toggle-play').innerHTML=`${playbackIcon(active?'pause':loading?'loading':'play')}<span>${active?'Pause':loading?'Cancel':'Play preview'}</span>`;$('#toggle-play').disabled=!song.preview;$('#player-bar').classList.toggle('playing',active);$('#shape-stage').classList.toggle('music-playing',active);shapeMotion.sync();syncTrackButtons();}
 function playTrack(song,drawing){if(drawing||player.snapshot().song?.id!==song.id)rememberDrawing(song,drawing);const state=player.snapshot();if(state.song?.id===song.id){if(state.status==='playing'||state.status==='loading')player.pause();else player.play();}else player.select(song,{play:true});}
 // A submitted search explicitly requests its top match. The drawing-autoplay
 // preference only governs automatic playback after drawing or choosing a shape.
@@ -105,11 +143,16 @@ function playMatch({fromSearch=false}={}){
 }
 function stepTrack(direction){const list=(playbackQueue.length?playbackQueue:matchSongs.length?matchSongs:songs).filter(s=>s.preview);if(!list.length)return;const index=list.findIndex(s=>s.id===player.snapshot().song?.id),next=index<0?0:(index+direction+list.length)%list.length;rememberDrawing(list[next]);player.select(list[next],{play:true});}
 function timeLabel(seconds){return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;}
-function updateProgress(){const d=Number.isFinite(audio.duration)?audio.duration:0,t=audio.currentTime||0;$('#elapsed').textContent=timeLabel(t);$('#duration').textContent=timeLabel(d);$('#seek').value=d?t/d*100:0;$('#seek').disabled=!d;}
+function updateProgress(){
+ const d=Number.isFinite(audio.duration)?audio.duration:0,t=audio.currentTime||0;
+ $('#elapsed').textContent=timeLabel(t);$('#duration').textContent=timeLabel(d);
+ const seek=$('#seek');
+ seek.value=d?t/d*100:0;seek.disabled=!d;
+ seek.style.setProperty('--played',seek.value+'%');
+}
 $('#toggle-play').onclick=()=>{const state=player.snapshot();if(state.status==='playing'||state.status==='loading')player.pause();else player.play();};
 $('#previous-track').onclick=()=>stepTrack(-1);$('#next-track').onclick=()=>stepTrack(1);
 $('#player-art').onclick=()=>{const song=player.snapshot().song;if(song)openSong(song.id);};
-$('#volume').oninput=e=>{audio.volume=Number(e.target.value);};
 $('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value)/100*audio.duration;};
 for(const event of ['timeupdate','loadedmetadata','durationchange','emptied'])audio.addEventListener(event,updateProgress);
 document.addEventListener('error',e=>{if(e.target.matches?.('.song-art img')){const placeholder=document.createElement('span');placeholder.className='cover-pending';placeholder.textContent='Cover unavailable';e.target.replaceWith(placeholder);}},true);
@@ -133,7 +176,7 @@ function renderResults({continuation=false}={}){
  $('#results').innerHTML=matches.length?matches.map(match=>songRow(match.song,recommendationReason(match))).join(''):`<div class="empty-state"><span class="empty-icon">${uiIcon('empty')}</span><p>${brief&&!brief.recognized?"I haven't understood this description yet.":brief?'No close matches for this description.':'No songs match these filters.'}</p><p>${brief&&!brief.recognized?"Try a scene, feeling or theme, such as forest, heartbreak or women's empowerment.":brief?'Try a simpler description or adjust the artist and era filters.':'Try another mood, artist, or decade.'}</p></div>`;
  if(!player.snapshot().song&&matchSongs.length){const first=matchSongs.find(s=>s.preview)||matchSongs[0];rememberDrawing(first,canvasDrawing||defaultDrawing(first));player.select(first);}syncTrackButtons();
 }
-function renderSaveState(){ $('#save-count').textContent=saved.size;$('#show-saved').setAttribute('aria-label','My Collection '+saved.size);$$('[data-save]').forEach(el=>{const song=known.get(el.dataset.save);const on=saved.has(song.id);el.classList.toggle('saved',on);el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',`${on?'Unsave':'Save'} ${song.title}`);el.innerHTML=uiIcon(on?'heart-filled':'heart');});if(currentSong&&$('#song-dialog').open){const button=$('#detail-save');if(button){button.innerHTML=collectionLabel(saved.has(currentSong.id));button.setAttribute('aria-pressed',String(saved.has(currentSong.id)));}}if($('#saved-dialog').open)renderSaved();}
+function renderSaveState(){ $('#save-count').textContent=saved.size;$('#show-saved').setAttribute('aria-label','My Collection '+saved.size);$$('[data-save]').forEach(el=>{const song=known.get(el.dataset.save);const on=saved.has(song.id);el.classList.toggle('saved',on);el.setAttribute('aria-pressed',String(on));el.setAttribute('aria-label',`${on?'Unsave':'Save'} ${song.title}`);if(el.id==='player-save')el.title=el.getAttribute('aria-label');el.innerHTML=uiIcon(on?'heart-filled':'heart');});if(currentSong&&$('#song-dialog').open){const button=$('#detail-save');if(button){button.innerHTML=collectionLabel(saved.has(currentSong.id));button.setAttribute('aria-pressed',String(saved.has(currentSong.id)));}}if($('#saved-dialog').open)renderSaved();}
 function toggleSave(id){if(!known.has(id))return;const was=saved.has(id);was?saved.delete(id):saved.add(id);const stored=persist('on-repeat-saved',[...saved]);renderSaveState();if(stored)toast(was?'Removed from your collection.':'A new obsession, saved for later.');}
 function renderSaved(){ $('#saved-list').innerHTML=saved.size?[...saved].map(id=>songRow(known.get(id))).join(''):`<div class="empty-state"><span class="empty-icon">${uiIcon('heart')}</span><h3>A little room for your next obsession.</h3><p>Tap the heart beside a song to keep it here.</p></div>`;}
 function openDialog(id){$$('dialog[open]').forEach(d=>d.close());$(id).showModal();}
@@ -211,7 +254,7 @@ $('#shuffle').onclick=()=>{renderResults();playMatch();};
 $('#reset').onclick=()=>{tags.clear();sentenceTags=[];sentenceText='';$('#sentence').value='';$('#era').value='all';$('#artist').value='all';$('#sentence-feedback').textContent='A few words are all you need.';renderMoods();selectShape('flower');};
 $('#clear-shape').onclick=()=>{selectShape('draw');renderResults();};
 $('#show-saved').onclick=()=>{renderSaved();openDialog('#saved-dialog');};
-function info(about=false){$('#info-kicker').textContent=about?'FROM CLARA':'A QUICK GUIDE';$('#info-content').innerHTML=about?creatorNotesHTML:`<div class="info-copy"><h2 id="info-title">Draw a feeling.<br>Find its soundtrack.</h2><p>There is no wrong shape. This is a playful way into a handpicked collection of ${songs.length} K-pop songs.</p><ul><li><strong>Pick a mood.</strong> Mix a few feelings together.</li><li><strong>Choose a decade.</strong> This filters the song’s release year.</li><li><strong>Write a sentence.</strong> Familiar mood words in English, Chinese, or Korean help find a match.</li><li><strong>Make a shape.</strong> Freehand drawings follow the same rules: rounded contours lean gentle, many sharp corners lean bold, mountains suggest nature and summer, and smooth sea waves suggest ocean breezes. Mood buttons can steer your drawing’s meaning.</li></ul><p>The inner colors flow while a song plays and settle when it pauses. This is a playful animation driven by playback, not a measured audio spectrum.</p><p>Every shape keeps its character: circles stay gentle, stars stay bold, and each shape has its own listening range. We explore unheard matches first, then nearby feelings within that range. Mountains stay close to nature, summer, travel, sea breeze and sunshine. Once suitable new songs run out, older matches return. Your chosen mood takes priority; artist, era and Clara’s Picks filters stay in place. Alternate versions share a cooldown, and this browser remembers your discovery history.</p><p>After drawing, previews continue through your recommendations. When the list ends, more songs with the same feeling follow. Draw again or choose another song to change direction; pause whenever you like.</p><p>Press a play button to hear a preview. Drawing or choosing a shape starts a matching preview when enabled. Full songs are linked on music services. If autoplay is blocked, tap the large play button.</p></div>`;openDialog('#info-dialog');}
+function info(about=false){$('#info-kicker').textContent=about?'FROM CLARA':'A QUICK GUIDE';$('#info-content').innerHTML=about?creatorNotesHTML:`<div class="info-copy"><h2 id="info-title">Draw a feeling.<br>Find its soundtrack.</h2><p>There is no wrong shape. This is a playful way into a handpicked collection of ${songs.length} K-pop songs.</p><ul><li><strong>Pick a mood.</strong> Mix a few feelings together.</li><li><strong>Choose a decade.</strong> This filters the song’s release year.</li><li><strong>Write a sentence.</strong> Familiar mood words in English, Chinese, or Korean help find a match.</li><li><strong>Make a shape.</strong> Freehand drawings follow the same rules: rounded contours lean gentle, many sharp corners lean bold, mountains suggest nature and summer, and smooth sea waves suggest ocean breezes. Mood buttons can steer your drawing’s meaning.</li></ul><p>The inner colors flow while a song plays and settle when it pauses. This is a playful animation driven by playback, not a measured audio spectrum.</p><p>Every shape keeps its character: circles stay gentle, stars stay bold, and each shape has its own listening range. We explore unheard matches first, then nearby feelings within that range. Mountains stay close to nature, summer, travel, sea breeze and sunshine. Once suitable new songs run out, older matches return. Your chosen mood takes priority; artist, era and Clara’s Picks filters stay in place. Alternate versions share a cooldown, and this browser remembers your discovery history.</p><p>In Playback settings, choose whether to play after drawing and whether to autoplay the next recommendation. With autoplay next on, similar songs follow when the list ends. Draw again or pick a different song to change course.</p><p>Press a play button to hear a preview. Drawing or choosing a shape starts a matching preview when enabled. Full songs are linked on music services. If autoplay is blocked, tap the large play button.</p></div>`;openDialog('#info-dialog');}
 $('#how-button').onclick=()=>info();$('#about-button').onclick=()=>info(true);
 function exportCollection(){const data={project:'Katch',exportedAt:new Date().toISOString(),memories:memories.map(s=>({id:s.id,title:s.title,artist:s.artist,lovedYear:Object.hasOwn(years,s.id)?years[s.id]:s.lovedYear??null,releaseYear:s.year??null,revivalYear:s.revivalYear??null})),savedSongIds:[...saved],recentlyPlayed:recent.list()};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='katch-collection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Your listening memories have been exported.');}
 $('#export').onclick=exportCollection;

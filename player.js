@@ -1,6 +1,31 @@
+// Some mobile browsers ignore writes to media.volume. Only route their audio
+// through Web Audio once the listener actually moves the volume slider.
+export function createPreviewVolume(audio,Context=globalThis.AudioContext||globalThis.webkitAudioContext){
+ try{audio.volume=.7;}catch{}
+ const native=Math.abs(audio.volume-.7)<.01;
+ let context,gain;
+ if(!native&&Context)audio.crossOrigin='anonymous';
+ return {
+  get value(){return gain?.gain.value??audio.volume;},
+  set(value){
+   if(native){audio.volume=value;return;}
+   if(!Context)throw new Error('Device volume only');
+   if(!context){
+    const ctx=new Context(),node=ctx.createGain();
+    node.gain.value=value;
+    node.connect(ctx.destination);
+    ctx.createMediaElementSource(audio).connect(node);
+    context=ctx;gain=node;
+   }
+   gain.gain.value=value;
+   if(context.state==='suspended'||context.state==='interrupted')return context.resume();
+  }
+ };
+}
+
 // Playback follows real media events. Explicit selection replaces any automatic
 // queue; pause/resume keeps it, and stale play promises cannot reclaim control.
-export function createPreviewPlayer(audio,onChange=()=>{}) {
+export function createPreviewPlayer(audio,onChange=()=>{},{canAdvance=()=>true}={}) {
  let song=null,status='idle',request=0,wantsPlayback=false,continuation=null;
  const snapshot=()=>({song,status});
  const emit=()=>onChange(snapshot());
@@ -9,7 +34,7 @@ export function createPreviewPlayer(audio,onChange=()=>{}) {
  function clearQueue(){continuation=null;}
  function advance(allowRefill){
   const run=continuation,own=request;
-  if(!run)return;
+  if(!run||!canAdvance())return;
   let next=run.songs.slice(run.songs.findIndex(s=>s.id===song?.id)+1).find(s=>!run.failed.has(s.id));
   if(!next&&allowRefill&&run.nextBatch){
    const batch=playable(run.nextBatch()).filter(s=>s.id!==song?.id&&!run.failed.has(s.id));
